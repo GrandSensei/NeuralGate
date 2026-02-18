@@ -1,0 +1,43 @@
+# 1. THE DEPLOYMENT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-inference-deployment
+spec:
+  replicas: 1 # We start with 1, but K8s will automatically increase this later!
+  selector:
+    matchLabels:
+      app: python-inference
+  template:
+    metadata:
+      labels:
+        app: python-inference
+    spec:
+      containers:
+        - name: python-inference
+          image: python-inference:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          resources:
+            requests:
+              cpu: "100m"      # 100 millicores (1/10th of a CPU core)
+              memory: "256Mi"  # 256 Megabytes of RAM
+            limits:
+              cpu: "500m"      # Half a CPU core max
+              memory: "1Gi"    # 1 Gigabyte of RAM max
+
+---
+# 2. THE INTERNAL SERVICE
+apiVersion: v1
+kind: Service
+metadata:
+  name: python-inference-service # The exact name Java dials on the internal phone
+spec:
+  type: ClusterIP
+  selector:
+    app: python-inference
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000

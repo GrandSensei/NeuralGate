@@ -1,0 +1,62 @@
+# 1. THE DEPLOYMENT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-boot-gateway-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spring-boot-gateway
+  template:
+    metadata:
+      labels:
+        app: spring-boot-gateway
+    spec:
+      containers:
+        - name: spring-boot-gateway
+          image: spring_boot-gateway:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+                # Redis Configuration
+                - name: SPRING_DATA_REDIS_HOST
+                  value: "neural-cache-redis-master"
+                - name: SPRING_DATA_REDIS_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: neural-cache-redis
+                      key: "redis-password"
+
+                # PostgreSQL Configuration
+                - name: SPRING_DATASOURCE_URL
+                  value: "jdbc:postgresql://neural-db-postgresql:5432/postgres"
+                - name: SPRING_DATASOURCE_USERNAME
+                  value: "postgres"
+                - name: SPRING_DATASOURCE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: neural-db-postgresql
+                      key: "postgres-password" # Use the key you found (e.g., postgres-password)
+
+                - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+                  value: "update"
+
+---
+# 2. THE EXTERNAL SERVICE
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-boot-gateway-service
+spec:
+  type: NodePort
+  selector:
+    app: spring-boot-gateway
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080 # The front door
+
+
